@@ -49,7 +49,7 @@ each collection's policy table is generated from `POLICY` in
 | Role | May | Updatable fields |
 | --- | --- | --- |
 | `admin` | delete, find, insert, replace, update | all |
-| `instructor` | find, insert, replace, update | all |
+| `instructor` | delete, find, insert, replace, update | all |
 | `student` | find | all |
 | `curriculum_agent` | find | all |
 | `assessment_agent` | find | all |
@@ -113,8 +113,9 @@ each collection's policy table is generated from `POLICY` in
 | Role | May | Updatable fields |
 | --- | --- | --- |
 | `admin` | delete, find, insert, replace, update | all |
-| `instructor` | find | all |
+| `instructor` | find, insert | all |
 | `student` | find | all |
+| `auth` | find, insert, update | `sso_subject` |
 | `curriculum_agent` | find | all |
 | `assessment_agent` | find | all |
 | `participant_agent` | find | all |

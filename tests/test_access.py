@@ -15,6 +15,9 @@ from .factories import COURSE_ID, FACTORIES, INSTRUCTOR_ID, STUDENT_ID
 def instructor_db(db):
     return guarded(db, Role.INSTRUCTOR, actor_id=INSTRUCTOR_ID)
 
+@pytest.fixture
+def auth_db(db):
+    return guarded(db, Role.AUTH, actor_id="auth")
 
 @pytest.fixture
 def assessment_db(db):
@@ -325,7 +328,7 @@ def test_no_role_may_insert_a_revision_directly(db):
         "actor_role": "instructor",
         "recorded_at": now(),
     }
-    for role in (Role.ADMIN, Role.INSTRUCTOR, Role.STUDENT, *AGENT_ROLES):
+    for role in (Role.ADMIN, Role.AUTH, Role.INSTRUCTOR, Role.STUDENT, *AGENT_ROLES):
         guard = guarded(db, role, actor_id=role.value)
         with pytest.raises(PermissionError_, match="may not insert"):
             guard.revisions.insert_one(dict(forged))
@@ -352,7 +355,7 @@ def test_every_role_that_can_change_a_document_can_insert_at_the_atlas_level(db)
     from aied_db.access import atlas_roles
 
     definitions = {d["role"]: d["privileges"] for d in atlas_roles("aied")}
-    for role in (Role.ADMIN, Role.INSTRUCTOR, Role.STUDENT, *AGENT_ROLES):
+    for role in (Role.ADMIN, Role.AUTH, Role.INSTRUCTOR, Role.STUDENT, *AGENT_ROLES):
         changes = any(
             perm.ops & {"update", "replace", "delete"}
             for perm in (POLICY[c].get(role) for c in POLICY)
@@ -429,3 +432,84 @@ def test_no_atlas_role_may_remove_a_revision():
             if privilege["resource"]["collection"] == "revisions":
                 assert "remove" not in privilege["actions"]
                 assert "update" not in privilege["actions"]
+
+
+
+
+# ── Student UI system permissions ────────────────────────────────────────────
+
+
+def test_auth_can_attach_sso_subject_but_not_change_other_user_fields(
+    db, admin_db, auth_db
+):
+    admin_db.users.insert_one(FACTORIES["users"]())
+
+    auth_db.users.update_one(
+        {"id": "user-001"},
+        {"$set": {"sso_subject": "microsoft|abc123"}},
+    )
+
+    stored = db["users"].find_one({"id": "user-001"})
+    assert stored["sso_subject"] == "microsoft|abc123"
+
+    with pytest.raises(PermissionError_):
+        auth_db.users.update_one(
+            {"id": "user-001"},
+            {"$set": {"name": "Changed Name"}},
+        )
+
+
+def test_auth_can_create_admin_but_not_student(auth_db):
+    auth_db.users.insert_one(
+        FACTORIES["users"](
+            id="admin-001",
+            email="admin@calpoly.edu",
+            role="admin",
+        )
+    )
+
+    with pytest.raises(PermissionError_):
+        auth_db.users.insert_one(
+            FACTORIES["users"](
+                id="student-002",
+                email="student2@calpoly.edu",
+                role="student",
+            )
+        )
+
+
+def test_instructor_can_create_students_but_not_admin(instructor_db):
+    instructor_db.users.insert_one(
+        FACTORIES["users"](
+            id="student-002",
+            email="student2@calpoly.edu",
+            role="student",
+        )
+    )
+
+    with pytest.raises(PermissionError_):
+        instructor_db.users.insert_one(
+            FACTORIES["users"](
+                id="admin-002",
+                email="admin2@calpoly.edu",
+                role="admin",
+            )
+        )
+
+
+def test_instructor_can_delete_only_owned_courses(instructor_db, admin_db, db):
+    instructor_db.courses.insert_one(FACTORIES["courses"]())
+
+    admin_db.courses.insert_one(
+        FACTORIES["courses"](
+            id="course-other",
+            instructor_id="other-instructor",
+        )
+    )
+
+    instructor_db.courses.delete_one({"id": COURSE_ID})
+
+    assert db["courses"].find_one({"id": COURSE_ID}) is None
+
+    with pytest.raises(PermissionError_):
+        instructor_db.courses.delete_one({"id": "course-other"})

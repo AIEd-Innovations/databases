@@ -52,6 +52,7 @@ class Role(str, Enum):
     ADMIN = "admin"
     INSTRUCTOR = "instructor"
     STUDENT = "student"
+    AUTH = "auth"
 
     # Agents
     CURRICULUM_AGENT = "curriculum_agent"
@@ -137,14 +138,15 @@ POLICY: dict[str, dict[Role, Permission]] = {
     # ---- system: humans only. No agent writes a user, course or enrollment.
     "users": {
         Role.ADMIN: full(),
-        Role.INSTRUCTOR: read_only(),
+        Role.AUTH: append_and_update("sso_subject"),
+        Role.INSTRUCTOR: _perm(READ, INSERT),
         Role.STUDENT: read_only(),
         Role.MIGRATION: append_only(),
         **{role: read_only() for role in AGENT_ROLES},
     },
     "courses": {
         Role.ADMIN: full(),
-        Role.INSTRUCTOR: _perm(READ, INSERT, UPDATE, REPLACE),
+        Role.INSTRUCTOR: _perm(READ, INSERT, UPDATE, REPLACE, DELETE),
         Role.STUDENT: read_only(),
         Role.MIGRATION: append_only(),
         **{role: read_only() for role in AGENT_ROLES},
@@ -484,6 +486,10 @@ def _pipeline_sources(pipeline: Any) -> set[str]:
 #: a result already instructor-graded, or an escalation already resolved —
 #: the very decisions the update field lists reserve for humans.
 INSERT_RULES: dict[str, dict[Role, dict[str, frozenset]]] = {
+    "users": {
+        Role.AUTH: {"role": frozenset({"admin"})},
+        Role.INSTRUCTOR: {"role": frozenset({"student"})},
+    },
     "labs": {
         Role.CURRICULUM_AGENT: {
             "approval_status": frozenset({"pending"}),
@@ -524,9 +530,11 @@ INSERT_RULES: dict[str, dict[Role, dict[str, frozenset]]] = {
     },
 }
 
-#: A student's writes are confined to their own documents: this field must
-#: equal the guard's actor_id on every document they create, change or delete.
+#: Ownership rules: writes are confined to documents belonging to the
+#: guard's actor_id. The specified field must match actor_id on every
+#: document the role creates, changes, or deletes.
 OWNER_FIELD: dict[tuple[str, Role], str] = {
+    ("courses", Role.INSTRUCTOR): "instructor_id",
     ("agent_configs", Role.STUDENT): "user_id",
     ("student_files", Role.STUDENT): "student_id",
     ("student_submissions", Role.STUDENT): "student_id",

@@ -164,6 +164,38 @@ def test_a_student_cannot_move_their_override_to_another_scope(db):
     assert db["agent_configs"].find_one({"user_id": "stu-1"})["scope"] == "user"
 
 
+# -- test for instructor ownership --------------------
+
+def test_instructor_course_writes_are_confined_to_owned_courses(db, admin_db):
+    instructor = guarded(db, Role.INSTRUCTOR, "prof-1")
+
+    # An instructor can create and update their own course.
+    instructor["courses"].insert_one(
+        FACTORIES["courses"](instructor_id="prof-1")
+    )
+    instructor["courses"].update_one(
+        {"id": FACTORIES["courses"]()["id"]},
+        {"$set": {"name": "Updated Course"}},
+    )
+
+    # An instructor cannot create a course owned by someone else.
+    with pytest.raises(PermissionError_, match="instructor_id"):
+        instructor["courses"].insert_one(
+            FACTORIES["courses"](id="course-2", instructor_id="prof-2")
+        )
+
+    # An instructor cannot modify another instructor's course.
+    admin_db["courses"].insert_one(
+        FACTORIES["courses"](id="course-3", instructor_id="prof-2")
+    )
+    with pytest.raises(PermissionError_, match="instructor_id"):
+        instructor["courses"].update_one(
+            {"id": "course-3"},
+            {"$set": {"name": "Unauthorized Change"}},
+        )
+
+
+
 # ── revisions ────────────────────────────────────────────────────────────────
 
 def test_no_role_can_insert_a_revision_directly(db):
