@@ -1,4 +1,4 @@
-"""The registry itself: 26 collections, every one governed and documented."""
+"""The registry itself: 27 collections, every one governed and documented."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from aied_db.schema import COLLECTIONS, OWNERS, MODULES, MODULE_NAMES
 
 ROOT = Path(__file__).resolve().parent.parent
 
-EXPECTED_COLLECTION_COUNT = 26
+EXPECTED_COLLECTION_COUNT = 27
 
 
 def test_collection_count():
@@ -111,8 +111,11 @@ def test_nobody_may_edit_or_delete_a_revision():
 
 
 def test_agents_cannot_approve_a_lab():
-    """An agent drafts a lab; only a human approves it."""
-    approval_fields = {"approval_status", "approved_by", "approval_notes"}
+    """An agent drafts a lab; only a human approves it, whole or one step at a time."""
+    approval_fields = {
+        "approval_status", "approved_by", "approval_notes",
+        "spec_status", "quiz_status", "rubric_status",
+    }
     permission = permission_for(Role.CURRICULUM_AGENT, "labs")
     assert permission.fields is not None
     assert not (permission.fields & approval_fields)
