@@ -31,10 +31,10 @@ each collection's policy table is generated from `POLICY` in
 | `id` | string | yes |  | Owns course_id everywhere else in the database |
 | `name` | string | yes |  |  |
 | `instructor_id` | string | yes |  | users.id |
-| `blob_container_name` | string | yes |  |  |
-| `search_index_name` | string | yes |  |  |
-| `search_indexer_name` | string | yes |  |  |
-| `search_datasource_name` | string | yes |  |  |
+| `blob_container_name` | string \\| null |  |  |  |
+| `search_index_name` | string \\| null |  |  |  |
+| `search_indexer_name` | string \\| null |  |  |  |
+| `search_datasource_name` | string \\| null |  |  |  |
 | `created_at` | date | yes |  |  |
 
 **Indexes**
