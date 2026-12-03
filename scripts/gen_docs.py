@@ -170,7 +170,7 @@ def main() -> int:
 
     content = render()
     if args.check:
-        current = OUTPUT.read_text() if OUTPUT.exists() else ""
+        current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else ""
         if current != content:
             print(f"{OUTPUT.relative_to(ROOT)} is out of date — run python scripts/gen_docs.py", file=sys.stderr)
             return 1
@@ -178,7 +178,7 @@ def main() -> int:
         return 0
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(content)
+    OUTPUT.write_text(content, encoding="utf-8")
     print(f"wrote {OUTPUT.relative_to(ROOT)} ({len(content.splitlines())} lines)")
     return 0
 
