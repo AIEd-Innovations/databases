@@ -24,6 +24,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from .._util import IntegrityError, to_dt, to_iso
+from ..schema.system import ROLES
 
 #: Case-insensitive, to match SQLite's COLLATE NOCASE on users.email.
 _CI = {"locale": "en", "strength": 2}
@@ -109,6 +110,12 @@ class MongoSystemStore:
         self._db["users"].update_one(
             {"id": user_id}, {"$set": {"sso_subject": sso_subject}}
         )
+
+    def update_user_role(self, user_id: str, role: str) -> None:
+        """Change a user's role. Only an admin should call this (see the `Role.ADMIN` policy on `users`)."""
+        if role not in ROLES:
+            raise ValueError(f"unknown role {role!r}; use one of {', '.join(ROLES)}")
+        self._db["users"].update_one({"id": user_id}, {"$set": {"role": role}})
 
     def delete_user(self, user_id: str) -> None:
         self._db["users"].delete_one({"id": user_id})

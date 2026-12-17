@@ -65,7 +65,7 @@ def test_stores_satisfy_the_protocols(participant_store, guardian_store, system_
         assert callable(getattr(guardian_store, method))
     for method in (
         "insert_user", "get_user", "get_user_by_email", "get_user_by_sso_subject",
-        "list_users", "update_user_sso_subject", "delete_user", "insert_course",
+        "list_users", "update_user_sso_subject", "update_user_role", "delete_user", "insert_course",
         "get_course", "list_courses", "update_course", "delete_course",
         "insert_enrollment", "delete_enrollment", "is_enrolled",
         "list_enrolled_users", "list_courses_for_user",
@@ -353,6 +353,15 @@ def test_user_round_trip(system_store):
     assert found["email"] == "Student@CalPoly.edu"
     assert found["created_at"] == "2026-10-28T12:00:00Z"
     assert "_id" not in found
+
+
+def test_user_role_can_be_changed_to_a_known_role_only(system_store):
+    system_store.insert_user(user())
+    system_store.update_user_role("u1", "instructor")
+    assert system_store.get_user("u1")["role"] == "instructor"
+    with pytest.raises(ValueError, match="unknown role"):
+        system_store.update_user_role("u1", "superuser")
+    assert system_store.get_user("u1")["role"] == "instructor"
 
 
 def test_email_lookup_is_exact_in_the_stored_case(system_store):
