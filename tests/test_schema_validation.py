@@ -145,3 +145,12 @@ def test_checker_reports_the_offending_path():
             collection="assessment_results",
         )
     assert "status" in str(excinfo.value)
+
+
+def test_a_lab_file_may_be_shared_with_students_and_the_flag_is_optional():
+    schema = COLLECTIONS["lab_files"]["schema"]
+    assert "share_with_students" not in schema["required"]  # older documents have no flag
+    assert is_valid(FACTORIES["lab_files"](), schema)
+    assert is_valid(FACTORIES["lab_files"](share_with_students=True), schema)
+    assert is_valid(FACTORIES["lab_files"](share_with_students=False), schema)
+    assert not is_valid(FACTORIES["lab_files"](share_with_students="yes"), schema)
