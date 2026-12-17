@@ -142,6 +142,7 @@ each collection's policy table is generated from `POLICY` in
 | `storage_key` | string | yes |  | labs/{course_id}/{lab_id}/{file_id}/{filename} in shared file storage |
 | `extracted_text` | string | yes |  |  |
 | `char_count` | int | yes | `>= 0` |  |
+| `share_with_students` | bool |  |  | Optional, absent means false. True: students who open the lab can read this file's text (lecture material) |
 
 **Indexes**
 
