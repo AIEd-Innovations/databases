@@ -200,6 +200,17 @@ each collection's policy table is generated from `POLICY` in
 | `feedback_history[].requested_at` | date |  |  |  |
 | `feedback_history[].resulting_version` | int |  | `>= 1` | The version produced AFTER this feedback was applied |
 | `feedback_history[].step` | enum(spec, quiz, rubric, all) |  |  | The step the feedback was about; 'all' for a whole-lab request |
+| `generation_history` | array<object> |  |  |  |
+| `generation_history[].at` | date |  |  |  |
+| `generation_history[].action` | string |  |  |  |
+| `generation_history[].model` | string |  |  |  |
+| `generation_history[].vendor` | string |  |  |  |
+| `generation_history[].key_source` | enum(teacher, server, mock) |  |  |  |
+| `generation_history[].agent_files_sha256` | string |  |  |  |
+| `generation_history[].agent_instructions_sha256` | string \\| null |  |  |  |
+| `generation_history[].material_sha256` | string \\| null |  |  |  |
+| `generation_history[].feedback` | string \\| null |  |  |  |
+| `generation_history[].version` | int \\| null |  |  |  |
 | `version` | int | yes | `>= 1` |  |
 | `generated_at` | date | yes |  |  |
 | `last_updated` | date | yes |  |  |

@@ -145,3 +145,15 @@ def test_checker_reports_the_offending_path():
             collection="assessment_results",
         )
     assert "status" in str(excinfo.value)
+
+
+def test_a_lab_may_carry_a_generation_history_and_it_is_optional():
+    schema = COLLECTIONS["labs"]["schema"]
+    assert "generation_history" not in schema["required"]  # labs made before it existed have none
+    entry = {"at": now(), "action": "step:spec", "model": "m", "vendor": "mock",
+             "key_source": "mock", "agent_files_sha256": "ab" * 32}
+    assert is_valid(FACTORIES["labs"](), schema)
+    assert is_valid(FACTORIES["labs"](generation_history=[entry]), schema)
+    assert is_valid(FACTORIES["labs"](generation_history=[{**entry, "version": 2, "feedback": None}]), schema)
+    assert not is_valid(FACTORIES["labs"](generation_history=[{**entry, "key_source": "stolen"}]), schema)
+    assert not is_valid(FACTORIES["labs"](generation_history=[{**entry, "api_key": "sk-x"}]), schema)  # no stray fields
